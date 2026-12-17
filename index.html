@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SURVIVE: THE LAST RUN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#07111d;font-family:Arial,sans-serif;color:white}
+#hud{position:fixed;top:12px;left:12px;right:12px;z-index:5;display:flex;justify-content:space-between;pointer-events:none}
+.panel{background:#07111ddd;padding:10px 14px;border:1px solid #456078;border-radius:12px}
+#score{font-size:20px;font-weight:bold}
+#message{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06101dcc;z-index:10;text-align:center}
+.dialog{padding:25px;background:#102338;border:1px solid #54728c;border-radius:18px;width:min(88%,360px)}
+h1{font-size:27px;margin:0 0 10px;color:#55d9ff}
+button{border:0;border-radius:12px;padding:13px 18px;background:#16a8d7;color:white;font-size:16px;font-weight:bold}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;z-index:6}
+.control-group{display:flex;gap:9px}
+.control{width:58px;height:58px;border-radius:50%;background:#102c45dd;border:1px solid #70bde5;color:white;font-size:22px}
+#hint{position:fixed;bottom:90px;left:0;right:0;text-align:center;color:#d6e8f4;font-size:12px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="panel">DISTANCE<br><span id="score">0 m</span></div>
+  <div class="panel">LEVEL<br><span id="level">1</span></div>
+</div>
+
+<div id="message">
+  <div class="dialog">
+    <h1>SURVIVE</h1>
+    <p>THE LAST RUN</p>
+    <p>Dodge obstacles. Stay alive. Reach further levels.</p>
+    <button id="start">START RUN</button>
+  </div>
+</div>
+
+<div id="hint">Swipe or use buttons to move • Jump over obstacles • Slide under barriers</div>
+<div id="controls">
+  <div class="control-group">
+    <button class="control" id="left">◀</button>
+    <button class="control" id="right">▶</button>
+  </div>
+  <div class="control-group">
+    <button class="control" id="slide">▼</button>
+    <button class="control" id="jump">▲</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91b7cc);
+scene.fog = new THREE.Fog(0x91b7cc,35,115);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+camera.position.set(0,5,9);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x34445b,2));
+const sun = new THREE.DirectionalLight(0xffffff,2.5);
+sun.position.set(-5,12,7);
+sun.castShadow=true;
+scene.add(sun);
+
+const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.8});
+
+const road = new THREE.Mesh(
+ new THREE.BoxGeometry(10,.3,250),mat(0x303b46));
+road.position.set(0,-.2,-90);
+road.receiveShadow=true;
+scene.add(road);
+
+const laneLines=[];
+for(let x of [-1.65,1.65]){
+ for(let z=5;z>-210;z-=10){
+  const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.025,4),mat(0xe5e8dc));
+  line.position.set(x,-.035,z);
+  scene.add(line);
+  laneLines.push(line);
+ }
+}
+
+for(let side of [-1,1]){
+ for(let i=0;i<30;i++){
+  const h=5+Math.random()*12;
+  const building=new THREE.Mesh(
+   new THREE.BoxGeometry(4,h,5+Math.random()*5),
+   mat([0x647787,0x536879,0x87939b][i%3]));
+  building.position.set(side*(8+Math.random()*5),h/2-0.1,-i*9-5);
+  scene.add(building);
+ }
+}
+
+// Player character
+const player=new THREE.Group();
+scene.add(player);
+
+const body=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.48),mat(0x087fbd));
+body.position.y=1.15;
+body.castShadow=true;
+player.add(body);
+
+const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,16),mat(0xf0bd91));
+head.position.y=1.95;
+head.castShadow=true;
+player.add(head);
+
+const legs=[];
+for(let x of [-.23,.23]){
+ const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.25),mat(0x202d3b));
+ leg.position.set(x,.42,0);
+ player.add(leg);
+ legs.push(leg);
+}
+player.position.set(0,0,0);
+
+const obstacles=[];
+const obstacleMaterials=[0xc64b35,0xf0a52b,0x7e4bba];
+
+function spawnObstacle(z){
+ const lane=Math.floor(Math.random()*3)-1;
+ const type=Math.random();
+ let mesh;
+ if(type<.65){
+  mesh=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.5,1),mat(obstacleMaterials[Math.floor(Math.random()*3)]));
+  mesh.position.y=.75;
+ }else{
+  mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,.35,.8),mat(0xe6b52d));
+  mesh.position.y=1.55;
+ }
+ mesh.position.x=lane*3;
+ mesh.position.z=z;
+ mesh.castShadow=true;
+ scene.add(mesh);
+ obstacles.push({mesh,lane,type});
+}
+
+for(let i=0;i<14;i++)spawnObstacle(-22-i*12);
+
+let running=false, gameOver=false;
+let lane=0, distance=0, speed=.22;
+let jumpVelocity=0, jumping=false, sliding=false;
+let slideTimer=0, spawnTimer=0;
+const clock=new THREE.Clock();
+
+function moveLeft(){if(running)lane=Math.max(-1,lane-1)}
+function moveRight(){if(running)lane=Math.min(1,lane+1)}
+function jump(){
+ if(running&&!jumping&&!sliding){jumping=true;jumpVelocity=.22}
+}
+function slide(){
+ if(running&&!jumping){sliding=true;slideTimer=.65}
+}
+
+document.getElementById('left').onclick=moveLeft;
+document.getElementById('right').onclick=moveRight;
+document.getElementById('jump').onclick=jump;
+document.getElementById('slide').onclick=slide;
+
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key==='a')moveLeft();
+ if(e.key==='ArrowRight'||e.key==='d')moveRight();
+ if(e.key==='ArrowUp'||e.key===' ')jump();
+ if(e.key==='ArrowDown'||e.key==='s')slide();
+});
+
+let touchStart=null;
+addEventListener('touchstart',e=>{
+ touchStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};
+},{passive:true});
+addEventListener('touchend',e=>{
+ if(!touchStart||!running)return;
+ const dx=e.changedTouches[0].clientX-touchStart.x;
+ const dy=e.changedTouches[0].clientY-touchStart.y;
+ if(Math.abs(dx)>Math.abs(dy)){
+  dx>25?moveRight():dx< -25?moveLeft():null;
+ }else{
+  dy< -25?jump():dy>25?slide():null;
+ }
+ touchStart=null;
+},{passive:true});
+
+function endGame(){
+ running=false;
+ gameOver=true;
+ document.querySelector('.dialog').innerHTML=
+ `<h1>RUN OVER!</h1>
+ <p>You survived ${Math.floor(distance)} metres.</p>
+ <p>Level reached: ${Math.floor(distance/100)+1}</p>
+ <button id="restart">TRY AGAIN</button>`;
+ document.getElementById('message').style.display='flex';
+ document.getElementById('restart').onclick=resetGame;
+}
+
+function resetGame(){
+ obstacles.forEach(o=>scene.remove(o.mesh));
+ obstacles.length=0;
+ lane=0;distance=0;speed=.22;
+ player.position.set(0,0,0);
+ jumping=false;sliding=false;jumpVelocity=0;
+ for(let i=0;i<14;i++)spawnObstacle(-22-i*12);
+ document.getElementById('score').textContent='0 m';
+ document.getElementById('level').textContent='1';
+ document.getElementById('message').style.display='none';
+ running=true;gameOver=false;
+ clock.getDelta();
+}
+
+document.getElementById('start').onclick=resetGame;
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+
+ if(running){
+  distance+=speed*dt*45;
+  speed=Math.min(.22+distance*.00012,.55);
+  document.getElementById('score').textContent=Math.floor(distance)+' m';
+  document.getElementById('level').textContent=Math.floor(distance/100)+1;
+
+  player.position.x+=(lane*3-player.position.x)*Math.min(1,dt*12);
+
+  if(jumping){
+   player.position.y+=jumpVelocity;
+   jumpVelocity-=.012;
+   if(player.position.y<=0){
+    player.position.y=0;jumping=false;jumpVelocity=0;
+   }
+  }
+
+  if(sliding){
+   slideTimer-=dt;
+   body.scale.y=.45;
+   body.position.y=.65;
+   if(slideTimer<=0){
+    sliding=false;body.scale.y=1;body.position.y=1.15;
+   }
+  }
+
+  legs[0].rotation.x=Math.sin(distance*.5)*.7;
+  legs[1].rotation.x=-Math.sin(distance*.5)*.7;
+
+  spawnTimer+=dt;
+  if(spawnTimer>1.35){
+   spawnObstacle(-110);
+   spawnTimer=0;
+  }
+
+  for(let i=obstacles.length-1;i>=0;i--){
+   const o=obstacles[i];
+   o.mesh.position.z+=speed*dt*45;
+   if(o.mesh.position.z>4){
+    scene.remove(o.mesh);
+    obstacles.splice(i,1);
+    continue;
+   }
+
+   const close=Math.abs(o.mesh.position.z-player.position.z)<.85;
+   const sameLane=Math.abs(o.mesh.position.x-player.position.x)<1.15;
+   if(close&&sameLane){
+    const cleared= o.type<.65
+      ? player.position.y>1.15
+      : sliding;
+    if(!cleared){endGame();break;}
+   }
+  }
+ }
+
+ camera.position.x+=(player.position.x*.45-camera.position.x)*.06;
+ camera.position.y+=(5+player.position.y*.3-camera.position.y)*.06;
+ camera.lookAt(player.position.x*.4,1.1,-4);
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
