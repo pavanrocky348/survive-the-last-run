@@ -1,292 +1,224 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SURVIVE: THE LAST RUN</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SURVIVE: THE LAST RUN — Highway Rush</title>
 <style>
+:root{--cyan:#55e5ff;--gold:#ffd45a}
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#07111d;font-family:Arial,sans-serif;color:white}
-#hud{position:fixed;top:12px;left:12px;right:12px;z-index:5;display:flex;justify-content:space-between;pointer-events:none}
-.panel{background:#07111ddd;padding:10px 14px;border:1px solid #456078;border-radius:12px}
-#score{font-size:20px;font-weight:bold}
-#message{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06101dcc;z-index:10;text-align:center}
-.dialog{padding:25px;background:#102338;border:1px solid #54728c;border-radius:18px;width:min(88%,360px)}
-h1{font-size:27px;margin:0 0 10px;color:#55d9ff}
-button{border:0;border-radius:12px;padding:13px 18px;background:#16a8d7;color:white;font-size:16px;font-weight:bold}
-#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;z-index:6}
-.control-group{display:flex;gap:9px}
-.control{width:58px;height:58px;border-radius:50%;background:#102c45dd;border:1px solid #70bde5;color:white;font-size:22px}
-#hint{position:fixed;bottom:90px;left:0;right:0;text-align:center;color:#d6e8f4;font-size:12px;pointer-events:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081321;color:#fff;font-family:system-ui,Arial,sans-serif;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;z-index:5;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.hudbox{background:#071522d9;border:1px solid #70d9ff55;border-radius:13px;padding:8px 12px;min-width:82px;box-shadow:0 5px 20px #0005;backdrop-filter:blur(8px)}
+.hudbox small{display:block;color:#a9c7d8;font-size:10px;letter-spacing:1.2px;font-weight:800}
+.hudbox strong{font-size:18px}
+#rightHud{display:flex;gap:7px}
+#powerStatus{position:fixed;top:82px;left:50%;transform:translateX(-50%);z-index:5;color:#fff;background:#071522c9;border:1px solid #ffd45a88;border-radius:30px;padding:7px 14px;font-size:12px;font-weight:800;display:none;white-space:nowrap}
+#levelToast{position:fixed;z-index:8;top:28%;left:50%;transform:translate(-50%,-50%) scale(.8);font-size:clamp(28px,7vw,54px);font-weight:1000;letter-spacing:2px;color:#fff;text-shadow:0 4px 25px #00bfff;opacity:0;pointer-events:none;transition:.25s;text-align:center;white-space:nowrap}
+#levelToast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#061321eF,#0a2940d9);text-align:center}
+.card{width:min(92vw,430px);padding:26px 22px;border-radius:24px;background:linear-gradient(155deg,#173c56f5,#091b2bf5);border:1px solid #76dfff66;box-shadow:0 20px 80px #0009}
+h1{font-size:clamp(30px,8vw,46px);line-height:.98;margin:0;color:var(--cyan);letter-spacing:1px}
+.kicker{color:var(--gold);font-size:11px;letter-spacing:3px;font-weight:900;margin-bottom:12px}
+.card p{color:#d0e3ef;line-height:1.5;font-size:14px}
+.primary{border:0;border-radius:14px;padding:14px 24px;background:linear-gradient(90deg,#00a9d6,#0877dd);color:white;font-weight:900;font-size:16px;box-shadow:0 8px 25px #009cda55}
+#controls{position:fixed;z-index:6;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+.group{display:flex;gap:9px;pointer-events:auto}
+.ctrl{width:58px;height:58px;border-radius:18px;border:1px solid #a5eaff99;background:#09243bdc;color:white;font-size:22px;font-weight:900;box-shadow:0 6px 20px #0005;touch-action:none}
+.ctrl.jump{background:#087cb9e8}.ctrl:active{transform:scale(.94)}
+#hint{position:fixed;z-index:5;bottom:84px;left:0;right:0;text-align:center;color:#e7f7ff;font-size:11px;text-shadow:0 2px 5px #000;pointer-events:none}
+#sound{position:fixed;right:14px;top:84px;z-index:6;border:1px solid #8bdcff66;background:#071522c9;color:#fff;border-radius:22px;padding:7px 11px;font-size:12px}
+@media(max-width:380px){.ctrl{width:52px;height:52px}.hudbox{padding:7px 9px}.hudbox strong{font-size:16px}}
 </style>
 </head>
 <body>
 <div id="hud">
-  <div class="panel">DISTANCE<br><span id="score">0 m</span></div>
-  <div class="panel">LEVEL<br><span id="level">1</span></div>
+ <div class="hudbox"><small>DISTANCE</small><strong id="distance">0 m</strong></div>
+ <div id="rightHud">
+  <div class="hudbox"><small>LEVEL</small><strong id="level">1 / 10</strong></div>
+  <div class="hudbox"><small>COINS</small><strong id="coins">0</strong></div>
+ </div>
 </div>
-
-<div id="message">
-  <div class="dialog">
-    <h1>SURVIVE</h1>
-    <p>THE LAST RUN</p>
-    <p>Dodge obstacles. Stay alive. Reach further levels.</p>
-    <button id="start">START RUN</button>
-  </div>
-</div>
-
-<div id="hint">Swipe or use buttons to move • Jump over obstacles • Slide under barriers</div>
+<div id="powerStatus"></div><div id="levelToast"></div>
+<button id="sound">🔊 SOUND</button>
+<div id="hint">SWIPE TO MOVE • ↑ JUMP • ↓ SLIDE • COLLECT POWER-UPS</div>
 <div id="controls">
-  <div class="control-group">
-    <button class="control" id="left">◀</button>
-    <button class="control" id="right">▶</button>
-  </div>
-  <div class="control-group">
-    <button class="control" id="slide">▼</button>
-    <button class="control" id="jump">▲</button>
-  </div>
+ <div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+ <div class="group"><button class="ctrl" id="slide">▼</button><button class="ctrl jump" id="jump">▲</button></div>
 </div>
-
+<div id="overlay"><div class="card">
+ <div class="kicker">A CITY HIGHWAY SURVIVAL CHALLENGE</div>
+ <h1>SURVIVE<br>THE LAST RUN</h1>
+ <p>Race through traffic, leap over ramps, collect power-ups and unlock your motorcycle. Every level gets tougher. Can you reach Level 10?</p>
+ <p><b>LEVEL 1:</b> Run on foot<br><b>LEVEL 2:</b> Unlock the motorcycle<br><b>LEVEL 3+:</b> Faster traffic, bridges and tougher challenges</p>
+ <button class="primary" id="start">START YOUR RUN</button>
+</div></div>
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91b7cc);
-scene.fog = new THREE.Fog(0x91b7cc,35,115);
-
-const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
-camera.position.set(0,5,9);
-
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8bc9e8);
+scene.fog=new THREE.Fog(0x8bc9e8,48,155);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,350);
+camera.position.set(0,5.2,10.5);
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x34445b,2));
-const sun = new THREE.DirectionalLight(0xffffff,2.5);
-sun.position.set(-5,12,7);
-sun.castShadow=true;
-scene.add(sun);
-
-const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.8});
-
-const road = new THREE.Mesh(
- new THREE.BoxGeometry(10,.3,250),mat(0x303b46));
-road.position.set(0,-.2,-90);
-road.receiveShadow=true;
-scene.add(road);
-
-const laneLines=[];
-for(let x of [-1.65,1.65]){
- for(let z=5;z>-210;z-=10){
-  const line=new THREE.Mesh(new THREE.BoxGeometry(.07,.025,4),mat(0xe5e8dc));
-  line.position.set(x,-.035,z);
-  scene.add(line);
-  laneLines.push(line);
- }
+scene.add(new THREE.HemisphereLight(0xe8f7ff,0x42536a,2.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-12,22,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.72,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={road:mat(0x303b48),line:mat(0xf5f5e8),skin:mat(0xc9875c),shirt:mat(0x126eaa),pants:mat(0x182435),shoe:mat(0xf0f4f7),black:mat(0x101820),glass:mat(0x8fd7f0,.22,.25),red:mat(0xd93632),yellow:mat(0xffc928),white:mat(0xf4f4ed),green:mat(0x2ca56b),gold:mat(0xffcf3f,.28,.45)};
+function mesh(geo,material,parent,x=0,y=0,z=0){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const road=mesh(new THREE.BoxGeometry(11,.3,280),mats.road,scene,0,-.22,-105);
+for(let x of [-1.8,1.8])for(let z=12;z>-245;z-=9)mesh(new THREE.BoxGeometry(.075,.025,3.6),mats.line,scene,x,-.045,z);
+for(let x of [-5.65,5.65])mesh(new THREE.BoxGeometry(.22,.5,280),mat(0xe4b84f),scene,x,-.05,-105);
+const city=[];
+for(let side of [-1,1])for(let i=0;i<38;i++){
+ const h=5+Math.random()*17,w=3+Math.random()*3;
+ const b=mesh(new THREE.BoxGeometry(w,h,4+Math.random()*5),mat([0x647e91,0x9aaab4,0x536c82,0x74899a][i%4]),scene,side*(9+Math.random()*5),h/2-0.1,-i*8-8);
+ city.push(b);
+ for(let yy=1.5;yy<h-1;yy+=2.3)for(let xx=-w/2+.7;xx<w/2;xx+=1.2)mesh(new THREE.PlaneGeometry(.45,.65),mat(0xffd88a,.5),b,xx,yy,2.01);
 }
-
-for(let side of [-1,1]){
- for(let i=0;i<30;i++){
-  const h=5+Math.random()*12;
-  const building=new THREE.Mesh(
-   new THREE.BoxGeometry(4,h,5+Math.random()*5),
-   mat([0x647787,0x536879,0x87939b][i%3]));
-  building.position.set(side*(8+Math.random()*5),h/2-0.1,-i*9-5);
-  scene.add(building);
- }
+function makePerson(parent,x,y,z,shirtColor=0x126eaa,cheer=false){
+ const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+ const skin=mat(0xc98c69),shirt=mat(shirtColor),pants=mat(0x253143),shoe=mat(0xe5eaf0);
+ mesh(new THREE.SphereGeometry(.19,12,10),skin,g,0,1.58,0);
+ mesh(new THREE.CapsuleGeometry(.23,.55,4,8),shirt,g,0,1.08,0);
+ const legs=[];
+ for(let s of [-1,1]){const leg=mesh(new THREE.CapsuleGeometry(.085,.42,3,6),pants,g,s*.12,.55,0);legs.push(leg);mesh(new THREE.BoxGeometry(.16,.09,.27),shoe,g,s*.12,.27,.06);}
+ const arms=[];
+ for(let s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.25,1.3,0);g.add(pivot);mesh(new THREE.CapsuleGeometry(.065,.42,3,6),shirt,pivot,0,-.2,0);arms.push(pivot);}
+ g.userData={legs,arms,cheer,phase:Math.random()*6};return g;
 }
-
-// Player character
-const player=new THREE.Group();
-scene.add(player);
-
-const body=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.48),mat(0x087fbd));
-body.position.y=1.15;
-body.castShadow=true;
-player.add(body);
-
-const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,16),mat(0xf0bd91));
-head.position.y=1.95;
-head.castShadow=true;
-player.add(head);
-
-const legs=[];
-for(let x of [-.23,.23]){
- const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.25),mat(0x202d3b));
- leg.position.set(x,.42,0);
- player.add(leg);
- legs.push(leg);
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,0);
+const avatar=makePerson(player,0,0,0,0x126eaa,false);
+avatar.scale.set(1.18,1.18,1.18);
+const crowd=[];
+for(let side of [-1,1])for(let i=0;i<34;i++){
+ const p=makePerson(scene,side*(6.5+Math.random()*1.5),0,-i*7-5,[0xff754f,0x28a9ce,0xffc34d,0x6b73dc,0x42b879][i%5],true);
+ crowd.push(p);
 }
-player.position.set(0,0,0);
-
-const obstacles=[];
-const obstacleMaterials=[0xc64b35,0xf0a52b,0x7e4bba];
-
-function spawnObstacle(z){
- const lane=Math.floor(Math.random()*3)-1;
- const type=Math.random();
- let mesh;
- if(type<.65){
-  mesh=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.5,1),mat(obstacleMaterials[Math.floor(Math.random()*3)]));
-  mesh.position.y=.75;
- }else{
-  mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,.35,.8),mat(0xe6b52d));
-  mesh.position.y=1.55;
- }
- mesh.position.x=lane*3;
- mesh.position.z=z;
- mesh.castShadow=true;
- scene.add(mesh);
- obstacles.push({mesh,lane,type});
+function makeCar(color=0xd93632){
+ const g=new THREE.Group();mesh(new THREE.BoxGeometry(1.55,.55,2.7),mat(color,.32,.2),g,0,.62,0);
+ mesh(new THREE.BoxGeometry(1.25,.55,1.35),mats.glass,g,0,1.12,-.05);
+ for(let x of [-.83,.83])for(let z of [-.85,.85]){const w=mesh(new THREE.CylinderGeometry(.25,.25,.16,12),mats.black,g,x,.34,z);w.rotation.z=Math.PI/2;}
+ for(let x of [-.48,.48])mesh(new THREE.BoxGeometry(.25,.16,.05),mats.white,g,x,.68,1.37);
+ return g;
 }
-
-for(let i=0;i<14;i++)spawnObstacle(-22-i*12);
-
-let running=false, gameOver=false;
-let lane=0, distance=0, speed=.22;
-let jumpVelocity=0, jumping=false, sliding=false;
-let slideTimer=0, spawnTimer=0;
+function makeBike(){
+ const g=new THREE.Group();
+ for(let z of [-.58,.58]){const w=mesh(new THREE.TorusGeometry(.31,.09,8,18),mats.black,g,0,.38,z);w.rotation.y=Math.PI/2;}
+ mesh(new THREE.BoxGeometry(.45,.32,.9),mats.red,g,0,.82,0);
+ mesh(new THREE.SphereGeometry(.22,12,10),mats.black,g,0,1.03,-.15);
+ mesh(new THREE.CylinderGeometry(.035,.035,.8,8),mat(0xadb8c0,.3,.7),g,0,.75,.12).rotation.x=Math.PI/2;
+ return g;
+}
+function makeRamp(){
+ const g=new THREE.Group();mesh(new THREE.BoxGeometry(3.4,.25,5),mat(0x267c9b),g,0,.45,0).rotation.x=-.22;
+ mesh(new THREE.BoxGeometry(3.5,.08,5.1),mats.yellow,g,0,.59,0).rotation.x=-.22;
+ return g;
+}
+function makeBridge(z){
+ const g=new THREE.Group();g.position.z=z;scene.add(g);
+ const deck=mesh(new THREE.BoxGeometry(11,.35,20),mat(0x626f7c),g,0,.15,0);
+ for(let x of [-5.3,5.3]){mesh(new THREE.BoxGeometry(.22,1.6,20),mat(0x9aaab4),g,x,1,0);for(let zz=-8;zz<=8;zz+=2)mesh(new THREE.BoxGeometry(.12,1.4,.12),mats.white,g,x,1.7,zz);}
+ const arch=mesh(new THREE.TorusGeometry(4.7,.13,8,32,Math.PI),mat(0x9aaab4,.4,.6),g,0,2.5,0);arch.rotation.z=Math.PI;
+ for(let x of [-4.5,4.5])mesh(new THREE.BoxGeometry(.18,3,.18),mats.white,g,x,1.6,0);
+ return g;
+}
+const objects=[],ramps=[],bridges=[],coins=[],powerups=[];
+let running=false,dist=0,coinsCount=0,level=1,lane=0,speed=17,jumpV=0,jumping=false,sliding=false,slideTime=0;
+let bikeMode=false,shield=0,magnet=0,boost=0,spawnClock=0,toastTimer=0,lastBridge=-1;
 const clock=new THREE.Clock();
-
+function spawnTraffic(z){
+ const ln=Math.floor(Math.random()*3)-1;
+ const type=Math.random();
+ let obj,kind;
+ if(type<.58){obj=makeCar([0xd93632,0x227bc4,0xe7e7e7,0x202b38,0xe3a52b][Math.floor(Math.random()*5)]);kind='vehicle';}
+ else if(type<.83){obj=makeBike();kind='vehicle';obj.scale.set(.78,.78,.78);}
+ else {obj=new THREE.Group();makePerson(obj,0,0,0,0x35a879,false);obj.scale.set(.85,.85,.85);kind='pedestrian';}
+ obj.position.set(ln*3,0,z);scene.add(obj);objects.push({obj,kind,lane:ln,passed:false});
+}
+function spawnCoinLine(z){
+ const ln=Math.floor(Math.random()*3)-1;
+ for(let i=0;i<5;i++){const c=mesh(new THREE.TorusGeometry(.24,.075,8,16),mats.gold,scene,ln*3,1.15,z-i*2.2);c.rotation.y=Math.PI/2;coins.push(c);}
+}
+function spawnPower(z){
+ const ln=Math.floor(Math.random()*3)-1;
+ const type=['shield','magnet','boost'][Math.floor(Math.random()*3)];
+ const color=type==='shield'?0x39dfff:type==='magnet'?0xc17bff:0xffa62b;
+ const g=new THREE.Group();mesh(new THREE.OctahedronGeometry(.48),mat(color,.25,.25),g,0,1.2,0);
+ const ring=mesh(new THREE.TorusGeometry(.65,.055,8,24),mats.gold,g,0,1.2,0);ring.rotation.x=Math.PI/2;
+ g.position.set(ln*3,0,z);scene.add(g);powerups.push({g,type});
+}
+function spawnRamp(z){const r=makeRamp();r.position.set((Math.floor(Math.random()*3)-1)*3,0,z);scene.add(r);ramps.push(r);}
+function showToast(text){const el=document.getElementById('levelToast');el.textContent=text;el.classList.add('show');toastTimer=2.2;}
+function setPower(text){const e=document.getElementById('powerStatus');e.textContent=text;e.style.display=text?'block':'none';}
+function updateHUD(){document.getElementById('distance').textContent=Math.floor(dist)+' m';document.getElementById('level').textContent=level+' / 10';document.getElementById('coins').textContent=coinsCount;}
 function moveLeft(){if(running)lane=Math.max(-1,lane-1)}
 function moveRight(){if(running)lane=Math.min(1,lane+1)}
-function jump(){
- if(running&&!jumping&&!sliding){jumping=true;jumpVelocity=.22}
-}
-function slide(){
- if(running&&!jumping){sliding=true;slideTimer=.65}
-}
-
-document.getElementById('left').onclick=moveLeft;
-document.getElementById('right').onclick=moveRight;
-document.getElementById('jump').onclick=jump;
-document.getElementById('slide').onclick=slide;
-
-addEventListener('keydown',e=>{
- if(e.key==='ArrowLeft'||e.key==='a')moveLeft();
- if(e.key==='ArrowRight'||e.key==='d')moveRight();
- if(e.key==='ArrowUp'||e.key===' ')jump();
- if(e.key==='ArrowDown'||e.key==='s')slide();
-});
-
-let touchStart=null;
-addEventListener('touchstart',e=>{
- touchStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};
-},{passive:true});
-addEventListener('touchend',e=>{
- if(!touchStart||!running)return;
- const dx=e.changedTouches[0].clientX-touchStart.x;
- const dy=e.changedTouches[0].clientY-touchStart.y;
- if(Math.abs(dx)>Math.abs(dy)){
-  dx>25?moveRight():dx< -25?moveLeft():null;
- }else{
-  dy< -25?jump():dy>25?slide():null;
- }
- touchStart=null;
-},{passive:true});
-
+function jump(){if(running&&!jumping&&!sliding){jumping=true;jumpV=bikeMode?11:10;}}
+function slide(){if(running&&!jumping&&!bikeMode){sliding=true;slideTime=.7;}}
+document.getElementById('left').onclick=moveLeft;document.getElementById('right').onclick=moveRight;document.getElementById('jump').onclick=jump;document.getElementById('slide').onclick=slide;
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))moveLeft();if(['ArrowRight','d','D'].includes(e.key))moveRight();if(['ArrowUp',' ','w','W'].includes(e.key))jump();if(['ArrowDown','s','S'].includes(e.key))slide();});
+let touch=null;addEventListener('touchstart',e=>{touch={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};},{passive:true});
+addEventListener('touchend',e=>{if(!touch||!running)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;if(Math.abs(dx)>Math.abs(dy)){if(dx>24)moveRight();else if(dx< -24)moveLeft();}else{if(dy< -24)jump();else if(dy>24)slide();}touch=null;},{passive:true});
 function endGame(){
- running=false;
- gameOver=true;
- document.querySelector('.dialog').innerHTML=
- `<h1>RUN OVER!</h1>
- <p>You survived ${Math.floor(distance)} metres.</p>
- <p>Level reached: ${Math.floor(distance/100)+1}</p>
- <button id="restart">TRY AGAIN</button>`;
- document.getElementById('message').style.display='flex';
+ running=false;const overlay=document.getElementById('overlay');overlay.style.display='flex';
+ overlay.innerHTML=`<div class="card"><div class="kicker">RUN COMPLETE</div><h1>RUN OVER</h1><p>You reached <b>${Math.floor(dist)} metres</b> and Level <b>${level}</b>.<br>You collected <b>${coinsCount} coins</b>.</p><button class="primary" id="restart">RUN AGAIN</button></div>`;
  document.getElementById('restart').onclick=resetGame;
 }
-
 function resetGame(){
- obstacles.forEach(o=>scene.remove(o.mesh));
- obstacles.length=0;
- lane=0;distance=0;speed=.22;
- player.position.set(0,0,0);
- jumping=false;sliding=false;jumpVelocity=0;
- for(let i=0;i<14;i++)spawnObstacle(-22-i*12);
- document.getElementById('score').textContent='0 m';
- document.getElementById('level').textContent='1';
- document.getElementById('message').style.display='none';
- running=true;gameOver=false;
- clock.getDelta();
+ if(player.userData.bike){player.remove(player.userData.bike);delete player.userData.bike;}
+ for(const a of [...objects.map(o=>o.obj),...coins,...powerups.map(p=>p.g),...ramps,...bridges])scene.remove(a);
+ objects.length=coins.length=powerups.length=ramps.length=bridges.length=0;
+ dist=0;coinsCount=0;level=1;lane=0;speed=17;jumpV=0;jumping=false;sliding=false;bikeMode=false;shield=magnet=boost=0;spawnClock=0;lastBridge=-1;
+ player.position.set(0,0,0);avatar.visible=true;document.getElementById('overlay').style.display='none';setPower('');updateHUD();
+ for(let i=0;i<7;i++)spawnTraffic(-35-i*20);
+ for(let i=0;i<5;i++)spawnCoinLine(-48-i*43);
+ for(let i=0;i<3;i++)spawnRamp(-100-i*145);
+ running=true;clock.getDelta();showToast('LEVEL 1 — THE RUN BEGINS');
 }
-
 document.getElementById('start').onclick=resetGame;
-
+let soundOn=true,audioCtx=null;
+document.getElementById('sound').onclick=()=>{soundOn=!soundOn;document.getElementById('sound').textContent=soundOn?'🔊 SOUND':'🔇 MUTED';};
+function beep(freq=440,duration=.12){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.connect(g);g.connect(audioCtx.destination);g.gain.value=.045;o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.stop(audioCtx.currentTime+duration);}catch(e){}}
 function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
-
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);const t=performance.now()*.001;
  if(running){
-  distance+=speed*dt*45;
-  speed=Math.min(.22+distance*.00012,.55);
-  document.getElementById('score').textContent=Math.floor(distance)+' m';
-  document.getElementById('level').textContent=Math.floor(distance/100)+1;
-
-  player.position.x+=(lane*3-player.position.x)*Math.min(1,dt*12);
-
-  if(jumping){
-   player.position.y+=jumpVelocity;
-   jumpVelocity-=.012;
-   if(player.position.y<=0){
-    player.position.y=0;jumping=false;jumpVelocity=0;
-   }
+  const oldLevel=level;dist+=speed*dt*.72;level=Math.min(10,Math.floor(dist/250)+1);
+  speed=Math.min(17+(level-1)*2.15,36);if(boost>0){speed+=8;boost-=dt;}if(shield>0)shield-=dt;if(magnet>0)magnet-=dt;
+  if(level!==oldLevel){showToast('LEVEL '+level+' UNLOCKED!');beep(720,.35);if(level===2&&!bikeMode){bikeMode=true;avatar.visible=false;const bike=makeBike();bike.scale.set(1.2,1.2,1.2);bike.position.y=.0;player.add(bike);player.userData.bike=bike;showToast('LEVEL 2 — MOTORCYCLE UNLOCKED!');} }
+  if(level>=3&&dist-lastBridge>330){lastBridge=dist;const br=makeBridge(-155);bridges.push(br);}
+  spawnClock+=dt;if(spawnClock>Math.max(.62,1.45-(level-1)*.075)){spawnTraffic(-145);spawnClock=0;if(Math.random()<.58)spawnCoinLine(-115);if(Math.random()<.18)spawnPower(-135);if(Math.random()<.18)spawnRamp(-155);}
+  player.position.x+=(lane*3-player.position.x)*Math.min(1,dt*10);
+  if(jumping){player.position.y+=jumpV*dt;jumpV-=27*dt;if(player.position.y<=0){player.position.y=0;jumping=false;jumpV=0;}}
+  if(sliding){slideTime-=dt;if(slideTime<=0)sliding=false;}
+  if(player.userData.bike){player.userData.bike.rotation.z=jumping?-.15:0;player.userData.bike.position.y=jumping?.12:0;}
+  if(!bikeMode){avatar.scale.y=sliding?.72:1.18;avatar.userData.arms.forEach((a,i)=>a.rotation.x=Math.sin(t*12+i*Math.PI)*.65);avatar.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*12+i*Math.PI)*.65);}
+  for(const p of crowd){p.userData.phase+=dt*5;p.userData.arms.forEach((a,i)=>{a.rotation.z=Math.sin(p.userData.phase+i*Math.PI)*.9*(p.userData.cheer?1:0);a.rotation.x=-.5;});}
+  for(const o of objects){o.obj.position.z+=speed*dt;if(o.kind==='pedestrian')o.obj.rotation.y=Math.sin(t*3)*.1;
+   if(o.obj.position.z>1&&!o.passed){o.passed=true;if(Math.abs(o.lane-lane)<.45&&player.position.y<1.15&&shield<=0){endGame();break;}}
   }
-
-  if(sliding){
-   slideTimer-=dt;
-   body.scale.y=.45;
-   body.position.y=.65;
-   if(slideTimer<=0){
-    sliding=false;body.scale.y=1;body.position.y=1.15;
-   }
-  }
-
-  legs[0].rotation.x=Math.sin(distance*.5)*.7;
-  legs[1].rotation.x=-Math.sin(distance*.5)*.7;
-
-  spawnTimer+=dt;
-  if(spawnTimer>1.35){
-   spawnObstacle(-110);
-   spawnTimer=0;
-  }
-
-  for(let i=obstacles.length-1;i>=0;i--){
-   const o=obstacles[i];
-   o.mesh.position.z+=speed*dt*45;
-   if(o.mesh.position.z>4){
-    scene.remove(o.mesh);
-    obstacles.splice(i,1);
-    continue;
-   }
-
-   const close=Math.abs(o.mesh.position.z-player.position.z)<.85;
-   const sameLane=Math.abs(o.mesh.position.x-player.position.x)<1.15;
-   if(close&&sameLane){
-    const cleared= o.type<.65
-      ? player.position.y>1.15
-      : sliding;
-    if(!cleared){endGame();break;}
-   }
-  }
+  for(let i=objects.length-1;i>=0;i--)if(objects[i].obj.position.z>18){scene.remove(objects[i].obj);objects.splice(i,1);}
+  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.position.z+=speed*dt;c.rotation.z+=dt*3;if(magnet>0)c.position.x+=(player.position.x-c.position.x)*dt*3;if(c.position.z>-.8&&c.position.z<1.1&&Math.abs(c.position.x-player.position.x)<1.25){coinsCount++;scene.remove(c);coins.splice(i,1);beep(880,.07);continue;}if(c.position.z>15){scene.remove(c);coins.splice(i,1);}}
+  for(let i=powerups.length-1;i>=0;i--){const p=powerups[i];p.g.position.z+=speed*dt;p.g.rotation.y+=dt*2;if(p.g.position.z>-.7&&p.g.position.z<1.1&&Math.abs(p.g.position.x-player.position.x)<1.4){if(p.type==='shield')shield=8;if(p.type==='magnet')magnet=10;if(p.type==='boost')boost=5;setPower(p.type.toUpperCase()+' ACTIVE');beep(660,.25);scene.remove(p.g);powerups.splice(i,1);continue;}if(p.g.position.z>15){scene.remove(p.g);powerups.splice(i,1);}}
+  for(let i=0;i<ramps.length;i++){const r=ramps[i];r.position.z+=speed*dt;if(Math.abs(r.position.z)<1.4&&Math.abs(r.position.x-player.position.x)<1.8&&!jumping){jumping=true;jumpV=15;beep(540,.15);}if(r.position.z>16){scene.remove(r);ramps.splice(i,1);i--;}}
+  for(const b of bridges){b.position.z+=speed*dt;}for(let i=bridges.length-1;i>=0;i--)if(bridges[i].position.z>40){scene.remove(bridges[i]);bridges.splice(i,1);}
+  if(shield<=0&&magnet<=0&&boost<=0)setPower('');
+  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('levelToast').classList.remove('show');}
+  updateHUD();
  }
-
- camera.position.x+=(player.position.x*.45-camera.position.x)*.06;
- camera.position.y+=(5+player.position.y*.3-camera.position.y)*.06;
- camera.lookAt(player.position.x*.4,1.1,-4);
+ camera.position.x+=(player.position.x*.28-camera.position.x)*.06;camera.position.y+=(5.2+player.position.y*.18-camera.position.y)*.06;camera.lookAt(player.position.x*.18,1.2,-8);
  renderer.render(scene,camera);
 }
 animate();
-
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
 </body>
 </html>
